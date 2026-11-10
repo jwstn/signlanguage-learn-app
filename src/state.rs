@@ -1,11 +1,32 @@
 //! App state, the lesson/quiz flow, and progress persistence.
 
+use rune::TextEdit;
 use rune::prefs::Prefs;
+use rune_kit::{ComboboxOption, ComboboxState};
 use serde::{Deserialize, Serialize};
 
 use crate::content::{Lang, Track};
+use crate::fonts;
 
 pub const APP_ID: &str = "de.signlanguage.learn";
+pub const MIN_SIZE: u32 = 13;
+pub const MAX_SIZE: u32 = 24;
+pub const DEFAULT_SIZE: u32 = 17;
+
+#[derive(Clone, Serialize, Deserialize)]
+pub struct Typography {
+    pub family: String,
+    pub size: u32,
+}
+
+impl Default for Typography {
+    fn default() -> Self {
+        Self {
+            family: fonts::DEFAULT.to_owned(),
+            size: DEFAULT_SIZE,
+        }
+    }
+}
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Screen {
@@ -14,6 +35,7 @@ pub enum Screen {
     Recall,
     Sentence,
     Done,
+    Settings,
 }
 
 #[derive(Clone, Default, Serialize, Deserialize)]
@@ -47,6 +69,10 @@ pub struct App {
     pub recall: Recall,
     pub sentences: Sentences,
     pub progress: Progress,
+    pub typography: Typography,
+    pub size_input: TextEdit,
+    pub family_combo: ComboboxState,
+    pub font_options: Vec<ComboboxOption>,
     prefs: Prefs,
 }
 
@@ -56,6 +82,12 @@ impl App {
     }
 
     pub fn with_prefs(prefs: Prefs) -> App {
+        let typography: Typography = prefs.get("typography").unwrap_or_default();
+        let size_input = TextEdit::new(typography.size.to_string());
+        let font_options = fonts::families()
+            .iter()
+            .map(|family| ComboboxOption::new(family.clone(), family.clone()))
+            .collect();
         App {
             screen: Screen::Home,
             track: Track::Dgs,
@@ -65,8 +97,48 @@ impl App {
             recall: Recall::default(),
             sentences: Sentences::default(),
             progress: Progress::default(),
+            typography,
+            size_input,
+            family_combo: ComboboxState::default(),
+            font_options,
             prefs,
         }
+    }
+
+    /// UI scale relative to the 13 pt baseline the type scale is written in.
+    pub fn scale(&self) -> f32 {
+        self.typography.size as f32 / 13.0
+    }
+
+    pub fn set_size(&mut self, size: u32) {
+        let size = size.clamp(MIN_SIZE, MAX_SIZE);
+        if self.typography.size == size {
+            return;
+        }
+        self.typography.size = size;
+        self.save_typography();
+    }
+
+    pub fn set_family(&mut self, family: &str) {
+        let family = if fonts::is_installed(family) {
+            family.to_owned()
+        } else {
+            fonts::DEFAULT.to_owned()
+        };
+        if self.typography.family == family {
+            return;
+        }
+        self.typography.family = family;
+        self.save_typography();
+    }
+
+    fn save_typography(&mut self) {
+        let _ = self.prefs.set("typography", &self.typography);
+    }
+
+    pub fn open_settings(&mut self) {
+        self.size_input.text = self.typography.size.to_string();
+        self.screen = Screen::Settings;
     }
 
     pub fn signs(&self) -> &'static [crate::content::Sign] {
@@ -290,6 +362,27 @@ mod tests {
         let wrong = *app.recall.options.iter().find(|o| **o != correct).unwrap();
         app.answer_recall(wrong);
         assert!(app.progress().learned.is_empty());
+    }
+
+    #[test]
+    fn typography_clamps_and_survives_a_restart() {
+        let path =
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("target/typography-test.json");
+        let _ = std::fs::remove_file(&path);
+
+        let mut app = App::with_prefs(Prefs::at(&path));
+        assert_eq!(app.typography.size, 17);
+        app.set_size(99);
+        assert_eq!(app.typography.size, 24);
+        app.set_size(1);
+        assert_eq!(app.typography.size, 13);
+        app.set_family("Definitely Not A Font 123");
+        assert_eq!(app.typography.family, "Inter");
+
+        let reloaded = App::with_prefs(Prefs::at(&path));
+        assert_eq!(reloaded.typography.size, 13);
+        assert_eq!(reloaded.typography.family, "Inter");
+        let _ = std::fs::remove_file(&path);
     }
 
     #[test]

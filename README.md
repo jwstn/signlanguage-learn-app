@@ -11,6 +11,9 @@ machine only.
 - **Sentence order** — choose the order the sign language uses (DGS SOV, ASL SVO) with an
   explanation after each answer.
 - **Light and dark** — follows the system appearance.
+- **Typography settings** — a Settings screen (from Home) with a free point size (13–24 pt,
+  default 17) and a searchable picker of installed font families. Both apply immediately, persist,
+  and the window grows taller with larger type. A missing saved family falls back to Inter.
 - **Keyboard and screen readers** — labels on illustrations, focusable controls, focus rings,
   live feedback.
 
@@ -47,12 +50,14 @@ cargo run -- --snap snapshots/home.png                  # home
 cargo run -- --snap snapshots/lesson.png --scene lesson # sign carousel
 cargo run -- --snap snapshots/recall.png --scene recall
 cargo run -- --snap snapshots/sentence.png --scene sentence
-cargo run -- --tree snapshots/tree.json                 # layout and accessibility tree
+cargo run -- --snap snapshots/settings.png --scene settings
+cargo run -- --snap snapshots/tree.json                 # layout and accessibility tree
 ```
 
-Scenes: `home`, `lesson`, `recall`, `sentence`, `done`. Snapshots land in `snapshots/`, which is
-git-ignored. Use `RUNE_DIRS_ROOT=$PWD/.scratch/run-root` to keep headless runs away from real
-progress.
+Scenes: `home`, `lesson`, `recall`, `sentence`, `done`, `settings`, plus `home-large`,
+`settings-large` and `lesson-large` at 24 pt (use `--size 560x900` with those). Snapshots land in
+`snapshots/`, which is git-ignored. Use `RUNE_DIRS_ROOT=$PWD/.scratch/run-root` to keep headless
+runs away from real progress.
 
 ## Content status
 
