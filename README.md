@@ -55,7 +55,7 @@ cargo run -- --snap snapshots/settings.png --scene settings
 cargo run -- --tree snapshots/tree.json                 # layout and accessibility tree
 ```
 
-Scenes: `home`, `lesson`, `recall`, `sentence`, `done`, `settings`, plus `home-large`,
+Scenes: `home`, `lesson`, `lesson-hunger`, `recall`, `sentence`, `done`, `settings`, plus `home-large`,
 `settings-large` and `lesson-large` at 24 pt (use `--size 560x900` with those). Snapshots land in
 `snapshots/`, which is git-ignored. Use `RUNE_DIRS_ROOT=$PWD/.scratch/run-root` to keep headless
 runs away from real progress.
