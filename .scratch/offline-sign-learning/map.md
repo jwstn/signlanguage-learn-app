@@ -21,7 +21,9 @@ decisions.
   in v1; original art owned by the project; one track per UI language.
 - Rune is pinned to `dev` rev `b73010b85b451ad687a7189d347dd8875fb91e24`; UI work is checked
   headlessly with `cargo run -- --snap snapshots/<name>.png`.
-- Tracker: local markdown, `.scratch/offline-sign-learning/`.
+- Tracker: GitHub issues, <https://github.com/jwstn/signlanguage-learn-app/issues> (`gh issue
+  list`). The markdown files under `.scratch/offline-sign-learning/issues/` are the archived plan;
+  issue N corresponds to file `NN-*.md`.
 - **Implementation status (2026-11-10):** a starter app is built and installable — both tracks, six
   signs each, carousel, recall, sentence order, per-track progress, light/dark, tests, snapshots.
   The app lives at the repo root; the remaining content is ticket 12.

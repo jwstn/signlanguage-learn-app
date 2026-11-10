@@ -1,5 +1,11 @@
 # Repository rules
 
+## Tracker
+
+Issues live in GitHub (`gh issue list --state open`). Record new work there rather than in new
+markdown files. `.scratch/offline-sign-learning/` holds the archived plan: `map.md` and the
+original tickets, where issue N corresponds to `issues/NN-*.md`.
+
 ## Checking UI work
 
 Before presenting any UI change:
