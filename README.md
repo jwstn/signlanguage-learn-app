@@ -51,7 +51,7 @@ cargo run -- --snap snapshots/lesson.png --scene lesson # sign carousel
 cargo run -- --snap snapshots/recall.png --scene recall
 cargo run -- --snap snapshots/sentence.png --scene sentence
 cargo run -- --snap snapshots/settings.png --scene settings
-cargo run -- --snap snapshots/tree.json                 # layout and accessibility tree
+cargo run -- --tree snapshots/tree.json                 # layout and accessibility tree
 ```
 
 Scenes: `home`, `lesson`, `recall`, `sentence`, `done`, `settings`, plus `home-large`,

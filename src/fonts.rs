@@ -64,13 +64,22 @@ fn catalog() -> &'static Catalog {
             .entry(DEFAULT.to_lowercase())
             .or_insert_with(|| DEFAULT.to_owned());
 
-        Catalog {
-            families: families.into_values().collect(),
-            files: files
-                .into_iter()
-                .map(|(family, paths)| (family, paths.into_iter().collect()))
-                .collect(),
-        }
+        let files: HashMap<String, Vec<PathBuf>> = files
+            .into_iter()
+            .map(|(family, paths)| (family, paths.into_iter().collect()))
+            .collect();
+        // Only offer families Rune can actually register: a small, regular face on disk.
+        let families = families
+            .into_values()
+            .filter(|family| {
+                family.eq_ignore_ascii_case(DEFAULT)
+                    || files
+                        .get(&family.to_lowercase())
+                        .is_some_and(|paths| registerable_face(paths).is_some())
+            })
+            .collect();
+
+        Catalog { families, files }
     })
 }
 

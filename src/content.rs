@@ -80,13 +80,33 @@ pub fn tr<'a>(lang: Lang, de: &'a str, en: &'a str) -> &'a str {
 
 pub struct Sign {
     /// Internal gloss, for content review only.
-    #[allow(dead_code)]
     pub gloss: &'static str,
     pub translation: &'static str,
     pub form: &'static str,
     pub movement: &'static str,
     pub variant: Option<&'static str>,
     pub frames: &'static [Pose],
+}
+
+impl Sign {
+    /// The reference this entry was checked against; shown in the app's attribution.
+    pub fn source(&self) -> &'static str {
+        match self.gloss {
+            "HALLO" => "DW-DGS 1349#4",
+            "DANKE" => "DW-DGS 1349#1",
+            "BITTE" => "DW-DGS 1018#1",
+            "JA" => "DW-DGS (gap, signer review)",
+            "NEIN" => "DW-DGS 1311#2",
+            "HUNGER" => "DW-DGS 93#3",
+            "HELLO" => "ASLU hello",
+            "THANK-YOU" => "ASLU thank-you",
+            "PLEASE" => "ASLU please",
+            "YES" => "ASLU yes",
+            "NO" => "ASLU no",
+            "HUNGRY" => "ASLU hungry",
+            _ => "unattributed",
+        }
+    }
 }
 
 pub struct Sentence {
@@ -335,7 +355,7 @@ static ASL: &[Sign] = &[
 static DGS_SENTENCES: &[Sentence] = &[
     Sentence {
         prompt: "Ich habe Hunger.",
-        correct: &["Ich", "Hunger", "haben"],
+        correct: &["Ich", "Hunger"],
         wrong: &["Ich", "habe", "Hunger"],
         explanation: "DGS stellt das Verb ans Ende: Subjekt – Objekt – Verb. Artikel und \"sein\" fehlen.",
     },

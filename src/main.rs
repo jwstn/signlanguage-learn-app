@@ -15,7 +15,7 @@ use rune::{
 };
 use rune_kit::{Badge, Button, ButtonVariant, Combobox, Kit, TextInput};
 
-use crate::content::{Track, tr};
+use crate::content::{Lang, Track, tr};
 use crate::state::{App, MAX_SIZE, MIN_SIZE, Screen};
 
 /// Content width inside the window padding, and inside a home card. Text must be given a width
@@ -74,23 +74,23 @@ fn scale_kit(k: &mut Kit, scale: f32) {
     }
 }
 
-fn startup_family() -> &'static str {
-    let saved = Prefs::open(state::APP_ID)
+fn startup_typography() -> state::Typography {
+    let mut typography = Prefs::open(state::APP_ID)
         .get::<state::Typography>("typography")
-        .map(|t| t.family)
-        .unwrap_or_else(|| fonts::DEFAULT.to_owned());
-    fonts::intern(if fonts::is_installed(&saved) {
-        &saved
+        .unwrap_or_default();
+    typography.size = typography.size.clamp(MIN_SIZE, MAX_SIZE);
+    if !fonts::is_installed(&typography.family) {
+        typography.family = fonts::DEFAULT.to_owned();
+    }
+    typography
+}
+
+fn startup_family(typography: &state::Typography) -> &'static str {
+    fonts::intern(if fonts::is_installed(&typography.family) {
+        &typography.family
     } else {
         fonts::DEFAULT
     })
-}
-
-fn startup_size() -> u32 {
-    Prefs::open(state::APP_ID)
-        .get::<state::Typography>("typography")
-        .map(|t| t.size.clamp(MIN_SIZE, MAX_SIZE))
-        .unwrap_or(state::DEFAULT_SIZE)
 }
 
 /// Larger type needs a taller window; width stays fixed so the layout keeps its measure.
@@ -99,8 +99,14 @@ fn window_for(size: u32) -> (f32, f32) {
     (560.0, 680.0 + steps * 20.0)
 }
 
+fn large(s: &mut App) {
+    s.typography.size = MAX_SIZE;
+    s.size_input.text = MAX_SIZE.to_string();
+}
+
 fn main() {
-    let family = startup_family();
+    let typography = startup_typography();
+    let family = startup_family(&typography);
     rune::run(AppSpec::<App> {
         fonts: fonts::app_fonts(family),
         families: (family, family),
@@ -126,24 +132,19 @@ fn main() {
                 s.screen = Screen::Done;
             }),
             ("settings", |s: &mut App| s.open_settings()),
-            ("home-large", |s: &mut App| {
-                s.typography.size = 24;
-                s.size_input.text = "24".into();
-            }),
+            ("home-large", |s: &mut App| large(s)),
             ("settings-large", |s: &mut App| {
-                s.typography.size = 24;
-                s.size_input.text = "24".into();
+                large(s);
                 s.open_settings();
             }),
             ("lesson-large", |s: &mut App| {
-                s.typography.size = 24;
-                s.size_input.text = "24".into();
+                large(s);
                 s.open_track(Track::Dgs);
             }),
         ],
         ..AppSpec::new(
             "Sign Language Learn",
-            window_for(startup_size()),
+            window_for(typography.size),
             App::load,
             view,
         )
@@ -209,18 +210,26 @@ fn home(app: &App, t: &tok::Theme, k: &Kit, accent: Color, ty: &Typeface) -> El 
                 .w_full()
                 .gap(space::S1)
                 .child(
-                    text("Gebärdensprache lernen")
-                        .w(CONTENT_W)
-                        .wrap()
-                        .font(ty.size(30.0, 600.0))
-                        .color(t.text),
+                    text(tr(
+                        app.lang,
+                        "Gebärdensprache lernen",
+                        "Learn sign language",
+                    ))
+                    .w(CONTENT_W)
+                    .wrap()
+                    .font(ty.size(30.0, 600.0))
+                    .color(t.text),
                 )
                 .child(
-                    text("DGS und ASL üben — offline, ohne Konto.")
-                        .w(CONTENT_W)
-                        .wrap()
-                        .font(ty.of(type_::BODY))
-                        .color(t.text_secondary),
+                    text(tr(
+                        app.lang,
+                        "DGS und ASL üben — offline, ohne Konto.",
+                        "Practise DGS and ASL — offline, no account.",
+                    ))
+                    .w(CONTENT_W)
+                    .wrap()
+                    .font(ty.of(type_::BODY))
+                    .color(t.text_secondary),
                 ),
         )
         .child(cards)
@@ -229,7 +238,7 @@ fn home(app: &App, t: &tok::Theme, k: &Kit, accent: Color, ty: &Typeface) -> El 
                 .w_full()
                 .gap(space::S2)
                 .child(
-                    text("So funktioniert's")
+                    text(tr(app.lang, "So funktioniert's", "How it works"))
                         .font(ty.of(type_::SECTION))
                         .color(t.text_secondary),
                 )
@@ -238,9 +247,9 @@ fn home(app: &App, t: &tok::Theme, k: &Kit, accent: Color, ty: &Typeface) -> El 
                         .w_full()
                         .items_center()
                         .gap(space::S3)
-                        .child(step_note(t, ty, "1", "Ansehen"))
-                        .child(step_note(t, ty, "2", "Üben"))
-                        .child(step_note(t, ty, "3", "Sätze")),
+                        .child(step_note(t, ty, "1", tr(app.lang, "Ansehen", "Look")))
+                        .child(step_note(t, ty, "2", tr(app.lang, "Üben", "Practise")))
+                        .child(step_note(t, ty, "3", tr(app.lang, "Sätze", "Sentences"))),
                 ),
         )
         .child(el().grow(1.0))
@@ -249,16 +258,24 @@ fn home(app: &App, t: &tok::Theme, k: &Kit, accent: Color, ty: &Typeface) -> El 
                 .w_full()
                 .gap(space::S2)
                 .child(
-                    text("Schematische Illustrationen · v0.1")
-                        .w_full()
-                        .font(ty.of(type_::SECTION))
-                        .color(t.text_secondary),
+                    text(tr(
+                        app.lang,
+                        "Schematische Illustrationen · v0.1",
+                        "Schematic illustrations · v0.1",
+                    ))
+                    .w_full()
+                    .font(ty.of(type_::SECTION))
+                    .color(t.text_secondary),
                 )
                 .child(
-                    text("Prüfung durch gehörlose Personen steht aus.")
-                        .w_full()
-                        .font(ty.of(type_::SECTION))
-                        .color(t.text_secondary),
+                    text(tr(
+                        app.lang,
+                        "Prüfung durch gehörlose Personen steht aus.",
+                        "Awaiting review by Deaf signers.",
+                    ))
+                    .w_full()
+                    .font(ty.of(type_::SECTION))
+                    .color(t.text_secondary),
                 )
                 .child(
                     row()
@@ -271,13 +288,7 @@ fn home(app: &App, t: &tok::Theme, k: &Kit, accent: Color, ty: &Typeface) -> El 
                                 .font(ty.of(type_::SECTION))
                                 .color(t.text_secondary),
                         )
-                        .child(
-                            Button::new("Einstellungen")
-                                .variant(ButtonVariant::Neutral)
-                                .on_press(|s: &mut App| s.open_settings())
-                                .build(k)
-                                .key("settings"),
-                        ),
+                        .child(gear_button(t, app.lang)),
                 ),
         )
 }
@@ -380,7 +391,6 @@ fn track_card(
 fn lesson(app: &App, t: &tok::Theme, k: &Kit, accent: Color, ty: &Typeface) -> El {
     let sign = app.current_sign();
     let frames = sign.frames.len();
-    let dark = t.bg.a > 0.5;
 
     let header = row()
         .w_full()
@@ -404,33 +414,36 @@ fn lesson(app: &App, t: &tok::Theme, k: &Kit, accent: Color, ty: &Typeface) -> E
             .color(t.text_secondary),
         );
 
-    let carousel = row()
+    let picture = canvas(art::bust(t, sign.frames[app.frame]))
+        .key("frame")
+        .size(220.0, 235.0)
+        .role("img")
+        .label(sign.translation)
+        .description(format!("{} {}", sign.form, sign.movement));
+
+    let mut carousel = row()
         .w_full()
         .items_center()
         .justify_center()
-        .gap(space::S3)
-        .child(nav_button(
-            t,
-            accent,
-            app.frame > 0,
-            false,
-            tr(app.lang, "Vorheriger Schritt", "Previous step"),
-        ))
-        .child(
-            canvas(art::bust(t, sign.frames[app.frame]))
-                .key("frame")
-                .size(220.0, 235.0)
-                .role("img")
-                .label(sign.translation)
-                .description(format!("{} {}", sign.form, sign.movement)),
-        )
-        .child(nav_button(
-            t,
-            accent,
-            app.frame + 1 < frames,
-            true,
-            tr(app.lang, "Nächster Schritt", "Next step"),
-        ));
+        .gap(space::S3);
+    if frames > 1 {
+        carousel = carousel
+            .child(nav_button(
+                t,
+                app.frame > 0,
+                false,
+                tr(app.lang, "Vorheriger Schritt", "Previous step"),
+            ))
+            .child(picture)
+            .child(nav_button(
+                t,
+                app.frame + 1 < frames,
+                true,
+                tr(app.lang, "Nächster Schritt", "Next step"),
+            ));
+    } else {
+        carousel = carousel.child(picture);
+    }
 
     let dots = row().items_center().gap(6.0).children((0..frames).map(|i| {
         let active = i == app.frame;
@@ -482,6 +495,17 @@ fn lesson(app: &App, t: &tok::Theme, k: &Kit, accent: Color, ty: &Typeface) -> E
                 .color(t.text_secondary),
         );
     }
+    details = details.child(
+        text(format!(
+            "{} {}",
+            tr(app.lang, "Quelle:", "Source:"),
+            sign.source()
+        ))
+        .w(CONTENT_W)
+        .wrap()
+        .font(ty.of(type_::SECTION))
+        .color(t.text_secondary),
+    );
 
     let back = Button::new(tr(app.lang, "Startseite", "Home"))
         .variant(ButtonVariant::Ghost)
@@ -492,8 +516,6 @@ fn lesson(app: &App, t: &tok::Theme, k: &Kit, accent: Color, ty: &Typeface) -> E
     } else {
         tr(app.lang, "Zur Übung", "To practice")
     };
-
-    let _ = dark;
 
     col()
         .w_full()
@@ -517,8 +539,8 @@ fn lesson(app: &App, t: &tok::Theme, k: &Kit, accent: Color, ty: &Typeface) -> E
                         .color(t.text_secondary),
                 ),
         )
-        .child(
-            col()
+        .child({
+            let mut card = col()
                 .w_full()
                 .gap(space::S2)
                 .padding(space::S3)
@@ -527,15 +549,18 @@ fn lesson(app: &App, t: &tok::Theme, k: &Kit, accent: Color, ty: &Typeface) -> E
                 .border(1.0, t.card_border)
                 .role("group")
                 .label(tr(app.lang, "Gebärde in Schritten", "Sign in steps"))
-                .a11y_value(format!(
+                .child(carousel);
+            if frames > 1 {
+                card = card.a11y_value(format!(
                     "{} {} / {}",
                     tr(app.lang, "Schritt", "Step"),
                     app.frame + 1,
                     frames
-                ))
-                .child(carousel)
-                .child(step_line),
-        )
+                ));
+                card = card.child(step_line);
+            }
+            card
+        })
         .child(details)
         .child(el().grow(1.0))
         .child(
@@ -578,9 +603,12 @@ fn settings(app: &App, t: &tok::Theme, k: &Kit, ty: &Typeface, layer: &mut Vec<E
         .width(Some(72.0))
         .on_edit(|s: &mut App| &mut s.size_input)
         .on_change(|s: &mut App, tx: &mut rune::Tx| {
-            if let Ok(size) = s.size_input.text.trim().parse::<u32>() {
+            if let Ok(size) = s.size_input.text.trim().parse::<u32>()
+                && (MIN_SIZE..=MAX_SIZE).contains(&size)
+                && size != s.typography.size
+            {
                 s.set_size(size);
-                tx.resize_window(window_for(s.typography.size));
+                tx.resize_window(window_for(size));
             }
         })
         .on_submit(|s: &mut App, tx: &mut rune::Tx| {
@@ -726,6 +754,33 @@ fn settings(app: &App, t: &tok::Theme, k: &Kit, ty: &Typeface, layer: &mut Vec<E
         )
         .child(el().grow(1.0))
         .child(
+            col()
+                .w_full()
+                .gap(space::S1)
+                .child(
+                    text(tr(
+                        app.lang,
+                        "Formen: DGS nach DW-DGS (Universität Hamburg), ASL nach allgemeinem Schul-ASL.",
+                        "Forms: DGS after DW-DGS (University of Hamburg), ASL after general school ASL.",
+                    ))
+                    .w(CONTENT_W)
+                    .wrap()
+                    .font(ty.of(type_::SECTION))
+                    .color(t.text_secondary),
+                )
+                .child(
+                    text(tr(
+                        app.lang,
+                        "Quellen: DW-DGS, ASLU, Gallaudet Dictionary. Illustrationen: eigene, schematische Zeichnungen.",
+                        "Sources: DW-DGS, ASLU, Gallaudet Dictionary. Illustrations: original, schematic drawings.",
+                    ))
+                    .w(CONTENT_W)
+                    .wrap()
+                    .font(ty.of(type_::SECTION))
+                    .color(t.text_secondary),
+                ),
+        )
+        .child(
             text(tr(
                 app.lang,
                 "Änderungen gelten sofort und bleiben gespeichert.",
@@ -736,13 +791,39 @@ fn settings(app: &App, t: &tok::Theme, k: &Kit, ty: &Typeface, layer: &mut Vec<E
         )
 }
 
-fn nav_button(
-    t: &tok::Theme,
-    accent: Color,
-    enabled: bool,
-    forward: bool,
-    label: &'static str,
-) -> El {
+fn gear_button(t: &tok::Theme, lang: Lang) -> El {
+    let ink = t.text_secondary;
+    let mut shape = rune::shape::Shape::new().stroke_with(
+        art::ellipse([12.0, 12.0], 4.5, 4.5, 32),
+        true,
+        1.8,
+        rune::shape::LineCap::Round,
+        ink,
+    );
+    for i in 0..8 {
+        let a = i as f32 / 8.0 * std::f32::consts::TAU;
+        let (sin, cos) = a.sin_cos();
+        shape = shape.line(
+            [12.0 + 6.0 * cos, 12.0 + 6.0 * sin],
+            [12.0 + 9.0 * cos, 12.0 + 9.0 * sin],
+            2.4,
+            rune::shape::LineCap::Round,
+            ink,
+        );
+    }
+    el().size(36.0, 36.0)
+        .radius(18.0)
+        .center()
+        .fill(t.control_track)
+        .focusable(true)
+        .role("button")
+        .label(tr(lang, "Einstellungen", "Settings"))
+        .on_press(|s: &mut App| s.open_settings())
+        .key("settings")
+        .child(canvas(shape).size(24.0, 24.0).a11y_hidden())
+}
+
+fn nav_button(t: &tok::Theme, enabled: bool, forward: bool, label: &'static str) -> El {
     let ink = if enabled {
         t.text
     } else {
@@ -782,9 +863,8 @@ fn nav_button(
                 ink,
             );
     }
-    let _ = accent;
-
-    el().size(36.0, 36.0)
+    let button = el()
+        .size(36.0, 36.0)
         .radius(18.0)
         .center()
         .fill(t.control_track)
@@ -792,12 +872,17 @@ fn nav_button(
         .disabled(!enabled)
         .role("button")
         .label(label)
-        .on_press(move |s: &mut App| {
+        .child(canvas(shape).size(24.0, 28.0).a11y_hidden());
+
+    if enabled {
+        button.on_press(move |s: &mut App| {
             if s.screen == Screen::Lesson {
                 s.step_frame(if forward { 1 } else { -1 });
             }
         })
-        .child(canvas(shape).size(24.0, 28.0).a11y_hidden())
+    } else {
+        button
+    }
 }
 
 // --- recall ---------------------------------------------------------------
@@ -811,20 +896,10 @@ fn recall(app: &App, t: &tok::Theme, k: &Kit, accent: Color, ty: &Typeface) -> E
         .gap(space::S2)
         .children(app.recall.options.iter().map(|i| {
             let option = &app.signs()[*i];
-            let correct = *i == app.recall.queue[app.recall.at];
-            let mark = match app.recall.choice {
-                None => Mark::None,
-                Some(choice) if choice == *i => {
-                    if correct {
-                        Mark::Good
-                    } else {
-                        Mark::Bad
-                    }
-                }
-                Some(_) if correct => Mark::Good,
-                Some(_) => Mark::None,
-            };
             let index = *i;
+            let correct = *i == app.recall.queue[app.recall.at];
+            let chosen = app.recall.choice.map(|choice| choice == *i);
+            let mark = Mark::of(chosen, correct);
             choice_button(
                 t,
                 ty,
@@ -931,6 +1006,17 @@ fn recall(app: &App, t: &tok::Theme, k: &Kit, accent: Color, ty: &Typeface) -> E
                     .description(format!("{} {}", sign.form, sign.movement)),
             ),
         )
+        .child(
+            text(tr(
+                app.lang,
+                "Versuche die Gebärde zuerst selbst zu gebärden.",
+                "Try signing it yourself first.",
+            ))
+            .w(CONTENT_W)
+            .wrap()
+            .font(ty.of(type_::SECTION))
+            .color(t.text_secondary),
+        )
         .child(options)
         .child(feedback.live_region(LiveRegion::Polite))
         .child(el().grow(1.0))
@@ -945,18 +1031,8 @@ fn sentence(app: &App, t: &tok::Theme, k: &Kit, accent: Color, ty: &Typeface) ->
     let chosen = app.sentences.choice;
 
     let option = |label: String, is_correct: bool| {
-        let mark = match chosen {
-            None => Mark::None,
-            Some(answer) if answer == is_correct => {
-                if is_correct {
-                    Mark::Good
-                } else {
-                    Mark::Bad
-                }
-            }
-            Some(_) if is_correct => Mark::Good,
-            Some(_) => Mark::None,
-        };
+        let chosen = app.sentences.choice.map(|answer| answer == is_correct);
+        let mark = Mark::of(chosen, is_correct);
         choice_button(
             t,
             ty,
@@ -1121,6 +1197,17 @@ enum Mark {
     None,
     Good,
     Bad,
+}
+
+impl Mark {
+    /// `chosen` says whether this option is the one pressed, `correct` whether it is right.
+    fn of(chosen: Option<bool>, correct: bool) -> Mark {
+        match (chosen, correct) {
+            (Some(true), true) | (Some(false), true) => Mark::Good,
+            (Some(true), false) => Mark::Bad,
+            _ => Mark::None,
+        }
+    }
 }
 
 fn choice_button(

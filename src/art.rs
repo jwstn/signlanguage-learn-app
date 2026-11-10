@@ -89,7 +89,7 @@ fn flat_hand(
         let palm = rounded(x(64.0), y(228.0), x(112.0), y(282.0), 10.0);
         shape = shape
             .stroke_path(&palm, 3.0, LineCap::Round, ink)
-            .stroke_path(&thumb(x, y, dx, dy), 2.0, LineCap::Round, ink);
+            .stroke_path(&thumb(x, y), 2.0, LineCap::Round, ink);
         return shape;
     }
 
@@ -108,7 +108,7 @@ fn flat_hand(
         .close();
     shape
         .stroke_path(&palm, 3.0, LineCap::Round, ink)
-        .stroke_path(&thumb(x, y, dx, dy), 2.0, LineCap::Round, ink)
+        .stroke_path(&thumb(x, y), 2.0, LineCap::Round, ink)
         .line(
             [x(120.0), y(239.0)],
             [x(100.0), y(238.0)],
@@ -139,7 +139,7 @@ fn fist(mut shape: Shape, dx: f32, dy: f32, ink: Color) -> Shape {
     let palm = rounded(x(64.0), y(232.0), x(116.0), y(280.0), 12.0);
     shape = shape
         .stroke_path(&palm, 3.0, LineCap::Round, ink)
-        .stroke_path(&thumb(x, y, dx, dy), 2.0, LineCap::Round, ink);
+        .stroke_path(&thumb(x, y), 2.0, LineCap::Round, ink);
     for fy in [240.0, 252.0, 264.0] {
         shape = shape.line(
             [x(114.0), y(fy)],
@@ -152,8 +152,7 @@ fn fist(mut shape: Shape, dx: f32, dy: f32, ink: Color) -> Shape {
     shape
 }
 
-fn thumb(x: impl Fn(f32) -> f32, y: impl Fn(f32) -> f32, dx: f32, dy: f32) -> Path {
-    let _ = (dx, dy);
+fn thumb(x: impl Fn(f32) -> f32, y: impl Fn(f32) -> f32) -> Path {
     Path::new()
         .move_to([x(70.0), y(272.0)])
         .quad_to([x(72.0), y(286.0)], [x(88.0), y(284.0)])
@@ -174,7 +173,7 @@ fn rounded(x0: f32, y0: f32, x1: f32, y1: f32, r: f32) -> Path {
         .close()
 }
 
-fn ellipse(center: [f32; 2], rx: f32, ry: f32, n: usize) -> Vec<[f32; 2]> {
+pub fn ellipse(center: [f32; 2], rx: f32, ry: f32, n: usize) -> Vec<[f32; 2]> {
     (0..n)
         .map(|i| {
             let a = i as f32 / n as f32 * std::f32::consts::TAU;

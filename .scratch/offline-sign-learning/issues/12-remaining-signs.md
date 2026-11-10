@@ -17,4 +17,8 @@ shipped content:
 - have every sign, gloss, translation and frame sequence reviewed by a Deaf signer and DGS/ASL
   teachers before it appears in a release.
 
+Also ship the remaining four sentence patterns per track: the app currently has plain statement,
+bare predicate, topicalisation and the two questions only in part; the negation and
+time-anchored patterns from the research are still missing.
+
 Content is only "done" when that review has happened; until then the app remains a starter lesson.

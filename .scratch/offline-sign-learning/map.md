@@ -61,6 +61,9 @@ decisions.
   track shipped from the researched list; the remaining 54 are ticket 12.
 - [Assemble the build spec](issues/10-build-spec.md): the spec is the app — content, art, state,
   screens, tests, installer, README and CONTEXT.md.
+- [Configurable typography](issues/13-typography-settings.md): 17 pt default, 13–24 pt numeric
+  field, installed-family picker with Inter fallback, persisted and applied live; the window grows
+  taller with the type size and long text wraps.
 
 ## Not yet specified
 

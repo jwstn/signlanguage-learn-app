@@ -82,7 +82,11 @@ impl App {
     }
 
     pub fn with_prefs(prefs: Prefs) -> App {
-        let typography: Typography = prefs.get("typography").unwrap_or_default();
+        let mut typography: Typography = prefs.get("typography").unwrap_or_default();
+        typography.size = typography.size.clamp(MIN_SIZE, MAX_SIZE);
+        if !fonts::is_installed(&typography.family) {
+            typography.family = fonts::DEFAULT.to_owned();
+        }
         let size_input = TextEdit::new(typography.size.to_string());
         let font_options = fonts::families()
             .iter()
@@ -150,18 +154,16 @@ impl App {
     }
 
     pub fn learned_count(&self) -> usize {
-        self.signs()
-            .iter()
-            .filter(|s| self.progress.learned.iter().any(|l| l == s.gloss))
-            .count()
+        self.learned_in(self.track, &self.progress)
     }
 
     /// Learned signs for a track, read from its saved progress (the home screen shows both).
     pub fn learned_for(&self, track: Track) -> usize {
-        let progress: Progress = self
-            .prefs
-            .get(&format!("progress_{}", track.id()))
-            .unwrap_or_default();
+        let progress: Progress = self.prefs.get(&progress_key(track)).unwrap_or_default();
+        self.learned_in(track, &progress)
+    }
+
+    fn learned_in(&self, track: Track, progress: &Progress) -> usize {
         track
             .signs()
             .iter()
@@ -178,10 +180,7 @@ impl App {
     pub fn open_track(&mut self, track: Track) {
         self.track = track;
         self.lang = track.lang();
-        self.progress = self
-            .prefs
-            .get(&format!("progress_{}", track.id()))
-            .unwrap_or_default();
+        self.progress = self.prefs.get(&progress_key(track)).unwrap_or_default();
         self.sign = 0;
         self.frame = 0;
         self.screen = Screen::Lesson;
@@ -290,8 +289,7 @@ impl App {
             return;
         }
         self.progress.learned.push(gloss.to_owned());
-        let key = format!("progress_{}", self.track.id());
-        let _ = self.prefs.set(&key, &self.progress);
+        let _ = self.prefs.set(&progress_key(self.track), &self.progress);
     }
 
     #[cfg(test)]
@@ -308,6 +306,10 @@ pub fn clamp_step(step: usize, delta: isize, len: usize) -> usize {
     let last = len - 1;
     let next = step as isize + delta;
     next.clamp(0, last as isize) as usize
+}
+
+fn progress_key(track: Track) -> String {
+    format!("progress_{}", track.id())
 }
 
 #[cfg(test)]

@@ -13,13 +13,16 @@ if [[ ! -x "$release" ]]; then
 fi
 
 install -Dm755 "$release" "$bin"
-install -Dm644 "$root/packaging/signlanguage-learn.png" \
-    "$prefix/share/icons/hicolor/512x512/apps/signlanguage-learn.png"
-install -Dm644 "$root/packaging/signlanguage-learn-256.png" \
-    "$prefix/share/icons/hicolor/256x256/apps/signlanguage-learn.png"
+for pair in "512:signlanguage-learn.png" "256:signlanguage-learn-256.png"; do
+    size=${pair%%:*}
+    file=${pair#*:}
+    install -Dm644 "$root/packaging/$file" \
+        "$prefix/share/icons/hicolor/${size}x${size}/apps/signlanguage-learn.png"
+done
 
 mkdir -p "$prefix/share/applications"
-sed "s|@BIN@|$bin|g" "$root/packaging/signlanguage-learn.desktop" \
+escaped=${bin//&/\\&}
+sed "s|@BIN@|$escaped|g" "$root/packaging/signlanguage-learn.desktop" \
     > "$prefix/share/applications/signlanguage-learn.desktop"
 
 if command -v update-desktop-database >/dev/null 2>&1; then
