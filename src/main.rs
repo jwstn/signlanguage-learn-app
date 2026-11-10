@@ -122,6 +122,16 @@ fn main() {
                 s.open_track(Track::Dgs);
                 s.sign = 5;
             }),
+            ("lesson-vater", |s: &mut App| {
+                s.progress.learned.clear();
+                s.open_track(Track::Dgs);
+                s.sign = 7;
+            }),
+            ("lesson-oma", |s: &mut App| {
+                s.progress.learned.clear();
+                s.open_track(Track::Dgs);
+                s.sign = 9;
+            }),
             ("recall", |s: &mut App| {
                 s.progress.learned.clear();
                 s.open_track(Track::Dgs);
@@ -1292,8 +1302,9 @@ mod tests {
 
     #[test]
     fn every_sign_has_frames_and_a_translation() {
+        assert_eq!(Track::Asl.signs().len(), 6);
+        assert!(Track::Dgs.signs().len() >= 6);
         for track in [Track::Dgs, Track::Asl] {
-            assert_eq!(track.signs().len(), 6);
             for sign in track.signs() {
                 assert!(!sign.frames.is_empty(), "{} has no frames", sign.gloss);
                 assert!(!sign.translation.is_empty());

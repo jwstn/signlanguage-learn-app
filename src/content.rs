@@ -51,7 +51,7 @@ impl Track {
 
     pub fn lesson(self) -> &'static str {
         match self {
-            Track::Dgs => "Lektion 1 · Begrüßung",
+            Track::Dgs => "Lektion 1 · Begrüßung & Familie",
             Track::Asl => "Lesson 1 · Greetings",
         }
     }
@@ -98,6 +98,11 @@ impl Sign {
             "JA" => "DW-DGS (gap, signer review)",
             "NEIN" => "DW-DGS 1311#2",
             "HUNGER" => "DW-DGS 93#3",
+            "MUTTER" => "DW-DGS 329#3",
+            "VATER" => "DW-DGS 79#1",
+            "SCHWESTER" => "DW-DGS 164#1",
+            "OMA" => "DW-DGS 264#1",
+            "OPA" => "DW-DGS 98#1",
             "HELLO" => "ASLU hello",
             "THANK-YOU" => "ASLU thank-you",
             "PLEASE" => "ASLU please",
@@ -234,6 +239,103 @@ static DGS: &[Sign] = &[
             Pose {
                 hand: Flat,
                 at: [50.0, -6.0],
+            },
+        ],
+    },
+    Sign {
+        gloss: "MUTTER",
+        translation: "Mutter",
+        form: "Flache Hand an der Kinnseite, Finger zusammen, Handfläche zum Gesicht.",
+        movement: "Einmal kurz am Kinn abwärts.",
+        variant: None,
+        frames: &[
+            Pose {
+                hand: Flat,
+                at: [5.0, -212.0],
+            },
+            Pose {
+                hand: Flat,
+                at: [10.0, -196.0],
+            },
+        ],
+    },
+    Sign {
+        gloss: "VATER",
+        translation: "Vater",
+        form: "Offene Hand an der Stirn, Handfläche zum Gesicht.",
+        movement: "Von der Stirn zum Kinn führen.",
+        variant: None,
+        frames: &[
+            Pose {
+                hand: Open,
+                at: [-20.0, -268.0],
+            },
+            Pose {
+                hand: Open,
+                at: [-14.0, -238.0],
+            },
+            Pose {
+                hand: Flat,
+                at: [-8.0, -215.0],
+            },
+        ],
+    },
+    Sign {
+        gloss: "SCHWESTER",
+        translation: "Schwester",
+        form: "Flache Hand am Kinn, Finger zusammen, Handfläche zum Körper.",
+        movement: "Vom Kinn abwärts führen.",
+        variant: None,
+        frames: &[
+            Pose {
+                hand: Flat,
+                at: [0.0, -212.0],
+            },
+            Pose {
+                hand: Flat,
+                at: [0.0, -182.0],
+            },
+        ],
+    },
+    Sign {
+        gloss: "OMA",
+        translation: "Oma",
+        form: "Offene Hand an der Stirn, Handfläche zum Gesicht.",
+        movement: "Eine kleine Bewegung an der Stirn, einmal wiederholt.",
+        variant: None,
+        frames: &[
+            Pose {
+                hand: Open,
+                at: [-18.0, -266.0],
+            },
+            Pose {
+                hand: Open,
+                at: [2.0, -256.0],
+            },
+            Pose {
+                hand: Open,
+                at: [-18.0, -266.0],
+            },
+        ],
+    },
+    Sign {
+        gloss: "OPA",
+        translation: "Opa",
+        form: "Flache Hand vor der Brust, Handfläche zum Körper.",
+        movement: "Von der Brust über das Kinn zur Stirn führen.",
+        variant: None,
+        frames: &[
+            Pose {
+                hand: Flat,
+                at: [0.0, -70.0],
+            },
+            Pose {
+                hand: Flat,
+                at: [-8.0, -210.0],
+            },
+            Pose {
+                hand: Open,
+                at: [-18.0, -266.0],
             },
         ],
     },

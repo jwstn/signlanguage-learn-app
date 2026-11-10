@@ -62,9 +62,10 @@ runs away from real progress.
 
 ## Content status
 
-This is a starter release: **one lesson of six signs per track** with schematic line art, plus two
-sentence patterns each. The full 60-sign list and the illustration spec are tracked in
-`.scratch/offline-sign-learning/`.
+This is a starter release: **one lesson per track** with schematic line art — six greeting signs
+for ASL and eleven for DGS (greetings plus five family drafts) — and two sentence patterns each.
+The full 60-sign list and the illustration spec are tracked in
+`.scratch/offline-sign-learning/` and on GitHub issues.
 
 The illustrations are drawn to test layout and movement — they are not production sign
 illustrations. Every sign needs review by a Deaf signer and DGS/ASL teachers before release;

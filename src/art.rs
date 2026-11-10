@@ -32,9 +32,10 @@ pub fn bust(t: &tok::Theme, pose: Pose) -> Shape {
 pub fn trail(t: &tok::Theme, frames: &[Pose], active: usize) -> Shape {
     let mut shape = torso(t);
     let returns = frames.len() > 2 && frames[0].at == frames[frames.len() - 1].at;
+    let face = frames.iter().any(|p| p.at[1] <= -120.0);
     let mut path: Vec<Pose> = Vec::new();
     for (i, pose) in frames.iter().enumerate() {
-        if i > 0 && !returns {
+        if i > 0 && !returns && !face {
             let from = frames[i - 1];
             let f = 0.5;
             path.push(Pose {
@@ -50,7 +51,7 @@ pub fn trail(t: &tok::Theme, frames: &[Pose], active: usize) -> Shape {
 
     for (i, pose) in path.iter().enumerate() {
         if i != active {
-            shape = add_hand(shape, t, *pose, 0.24);
+            shape = add_hand(shape, t, *pose, 0.18);
         }
     }
     if let Some(pose) = frames.get(active) {
@@ -90,10 +91,18 @@ fn add_hand(mut shape: Shape, t: &tok::Theme, pose: Pose, alpha: f32) -> Shape {
     let ink = t.text.alpha(alpha);
     let separator = t.text_secondary.alpha(alpha * 0.5);
     let [dx, dy] = pose.at;
+    // Hands at the face are drawn smaller so they do not cover the head.
+    let s = if dy <= -150.0 {
+        0.62
+    } else if dy <= -90.0 {
+        0.8
+    } else {
+        1.0
+    };
     shape = match pose.hand {
-        HandShape::Flat => flat_hand(shape, dx, dy, ink, separator, false),
-        HandShape::Open => flat_hand(shape, dx, dy, ink, separator, true),
-        HandShape::Fist => fist(shape, dx, dy, ink),
+        HandShape::Flat => flat_hand(shape, dx, dy, s, ink, separator, false),
+        HandShape::Open => flat_hand(shape, dx, dy, s, ink, separator, true),
+        HandShape::Fist => fist(shape, dx, dy, s, ink),
     };
     shape.view_box(VIEW_W, VIEW_H)
 }
@@ -103,12 +112,13 @@ fn flat_hand(
     mut shape: Shape,
     dx: f32,
     dy: f32,
+    s: f32,
     ink: Color,
     separator: Color,
     open: bool,
 ) -> Shape {
-    let x = |x: f32| x + dx;
-    let y = |y: f32| y + dy;
+    let x = |x: f32| 170.0 + (x - 170.0) * s + dx;
+    let y = |y: f32| 330.0 + (y - 330.0) * s + dy;
 
     if open {
         // Four separate fingers, palm to the left.
@@ -169,9 +179,9 @@ fn flat_hand(
 }
 
 /// A closed hand: knuckles on the right, thumb resting along the bottom.
-fn fist(mut shape: Shape, dx: f32, dy: f32, ink: Color) -> Shape {
-    let x = |x: f32| x + dx;
-    let y = |y: f32| y + dy;
+fn fist(mut shape: Shape, dx: f32, dy: f32, s: f32, ink: Color) -> Shape {
+    let x = |x: f32| 170.0 + (x - 170.0) * s + dx;
+    let y = |y: f32| 330.0 + (y - 330.0) * s + dy;
     let palm = rounded(x(64.0), y(232.0), x(116.0), y(280.0), 12.0);
     shape = shape
         .stroke_path(&palm, 3.0, LineCap::Round, ink)
