@@ -424,9 +424,11 @@ fn lesson(app: &App, t: &tok::Theme, k: &Kit, accent: Color, ty: &Typeface) -> E
     } else {
         canvas(art::bust(t, sign.frames[0]))
     };
+    let art_h = 250.0 + (app.typography.size.saturating_sub(MIN_SIZE)) as f32 * 11.0;
+    let art_w = art_h * art::VIEW_W / art::VIEW_H;
     let picture = picture
         .key("frame")
-        .size(200.0, 214.0)
+        .size(art_w, art_h)
         .role("img")
         .label(sign.translation)
         .description(format!("{} {}", sign.form, sign.movement));
@@ -467,7 +469,7 @@ fn lesson(app: &App, t: &tok::Theme, k: &Kit, accent: Color, ty: &Typeface) -> E
                 .items_center()
                 .gap(2.0)
                 .child(
-                    el().size(64.0, 68.0)
+                    el().size(72.0, 78.0)
                         .key(format!("frame-{i}"))
                         .padding(2.0)
                         .radius(radius::MD)
@@ -482,7 +484,7 @@ fn lesson(app: &App, t: &tok::Theme, k: &Kit, accent: Color, ty: &Typeface) -> E
                         .on_press(move |s: &mut App| s.frame = i)
                         .child(
                             canvas(art::bust(t, sign.frames[i]))
-                                .size(60.0, 64.0)
+                                .size(68.0, 74.0)
                                 .a11y_hidden(),
                         ),
                 )
@@ -561,23 +563,15 @@ fn lesson(app: &App, t: &tok::Theme, k: &Kit, accent: Color, ty: &Typeface) -> E
         .w_full()
         .h_full()
         .padding(space::S6)
-        .gap(space::S6)
+        .gap(space::S3)
         .fill(t.bg)
         .child(header)
         .child(
-            col()
-                .w_full()
-                .gap(space::S1)
-                .child(
-                    text(sign.translation)
-                        .font(ty.size(28.0, 600.0))
-                        .color(t.text),
-                )
-                .child(
-                    text(app.track.lesson())
-                        .font(ty.of(type_::BODY))
-                        .color(t.text_secondary),
-                ),
+            text(sign.translation)
+                .w(CONTENT_W)
+                .wrap()
+                .font(ty.size(26.0, 600.0))
+                .color(t.text),
         )
         .child({
             let mut card = col()
