@@ -149,6 +149,21 @@ impl App {
         self.track.signs()
     }
 
+    /// Signs the learner may be tested on: drafts stay visible but out of recall and progress.
+    pub fn study_indices(&self) -> Vec<usize> {
+        self.signs()
+            .iter()
+            .enumerate()
+            .filter(|(_, sign)| !sign.draft)
+            .map(|(i, _)| i)
+            .collect()
+    }
+
+    /// Signs that count toward the track's progress.
+    pub fn study_count(&self) -> usize {
+        self.signs().iter().filter(|s| !s.draft).count()
+    }
+
     pub fn current_sign(&self) -> &'static crate::content::Sign {
         &self.signs()[self.sign]
     }
@@ -167,7 +182,7 @@ impl App {
         track
             .signs()
             .iter()
-            .filter(|s| progress.learned.iter().any(|l| l == s.gloss))
+            .filter(|s| !s.draft && progress.learned.iter().any(|l| l == s.gloss))
             .count()
     }
 
@@ -195,6 +210,11 @@ impl App {
         self.frame = clamp_step(self.frame, delta, len);
     }
 
+    pub fn select_frame(&mut self, index: usize) {
+        let len = self.current_sign().frames.len();
+        self.frame = clamp_step(index, 0, len);
+    }
+
     pub fn step_sign(&mut self, delta: isize) {
         let len = self.signs().len();
         self.sign = clamp_step(self.sign, delta, len);
@@ -212,9 +232,10 @@ impl App {
     // --- recall -----------------------------------------------------------
 
     pub fn start_recall(&mut self) {
-        let n = self.signs().len();
+        let pool = self.study_indices();
+        let n = pool.len();
         self.recall = Recall {
-            queue: (0..n).map(|i| (i + 2) % n).collect(),
+            queue: (0..n).map(|i| pool[(i + 2) % n]).collect(),
             at: 0,
             options: Vec::new(),
             choice: None,
@@ -224,11 +245,13 @@ impl App {
     }
 
     fn fill_options(&mut self) {
-        let n = self.signs().len();
+        let pool = self.study_indices();
+        let n = pool.len();
         let correct = self.recall.queue[self.recall.at];
+        let at = pool.iter().position(|i| *i == correct).unwrap_or(0);
         let mut options = vec![correct];
         for k in 1..4.min(n) {
-            let next = (correct + k) % n;
+            let next = pool[(at + k) % n];
             if !options.contains(&next) {
                 options.push(next);
             }
@@ -385,6 +408,15 @@ mod tests {
         assert_eq!(reloaded.typography.size, 13);
         assert_eq!(reloaded.typography.family, "Inter");
         let _ = std::fs::remove_file(&path);
+    }
+
+    #[test]
+    fn drafts_stay_out_of_recall_and_progress() {
+        let mut app = App::with_prefs(Prefs::memory());
+        app.open_track(Track::Dgs);
+        assert_eq!(app.signs().len(), 11);
+        assert_eq!(app.study_count(), 6);
+        assert!(app.study_indices().iter().all(|i| !app.signs()[*i].draft));
     }
 
     #[test]

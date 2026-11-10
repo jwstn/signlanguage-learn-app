@@ -28,36 +28,49 @@ pub fn bust(t: &tok::Theme, pose: Pose) -> Shape {
     add_hand(torso(t), t, pose, 1.0)
 }
 
-/// One body with every hand position along the path, the active pose at full strength.
+/// One body with the hand caught along the path, the active pose at full strength.
 pub fn trail(t: &tok::Theme, frames: &[Pose], active: usize) -> Shape {
     let mut shape = torso(t);
     let returns = frames.len() > 2 && frames[0].at == frames[frames.len() - 1].at;
-    let face = frames.iter().any(|p| p.at[1] <= -120.0);
+    let face = frames.iter().any(|pose| is_face(pose.at[1]));
     let mut path: Vec<Pose> = Vec::new();
     for (i, pose) in frames.iter().enumerate() {
         if i > 0 && !returns && !face {
             let from = frames[i - 1];
-            let f = 0.5;
+            let mid = 0.5;
             path.push(Pose {
                 hand: pose.hand,
                 at: [
-                    from.at[0] + (pose.at[0] - from.at[0]) * f,
-                    from.at[1] + (pose.at[1] - from.at[1]) * f,
+                    from.at[0] + (pose.at[0] - from.at[0]) * mid,
+                    from.at[1] + (pose.at[1] - from.at[1]) * mid,
                 ],
             });
         }
         path.push(*pose);
     }
 
-    for (i, pose) in path.iter().enumerate() {
-        if i != active {
-            shape = add_hand(shape, t, *pose, 0.18);
-        }
+    for pose in &path {
+        shape = add_hand(shape, t, *pose, 0.18);
     }
     if let Some(pose) = frames.get(active) {
         shape = add_hand(shape, t, *pose, 1.0);
     }
     shape.view_box(VIEW_W, VIEW_H)
+}
+
+/// Hands at the face are drawn smaller so they do not cover the head.
+fn hand_scale(dy: f32) -> f32 {
+    if dy <= -150.0 {
+        0.62
+    } else if dy <= -90.0 {
+        0.8
+    } else {
+        1.0
+    }
+}
+
+fn is_face(dy: f32) -> bool {
+    dy <= -150.0
 }
 
 fn torso(t: &tok::Theme) -> Shape {
@@ -91,14 +104,7 @@ fn add_hand(mut shape: Shape, t: &tok::Theme, pose: Pose, alpha: f32) -> Shape {
     let ink = t.text.alpha(alpha);
     let separator = t.text_secondary.alpha(alpha * 0.5);
     let [dx, dy] = pose.at;
-    // Hands at the face are drawn smaller so they do not cover the head.
-    let s = if dy <= -150.0 {
-        0.62
-    } else if dy <= -90.0 {
-        0.8
-    } else {
-        1.0
-    };
+    let s = hand_scale(dy);
     shape = match pose.hand {
         HandShape::Flat => flat_hand(shape, dx, dy, s, ink, separator, false),
         HandShape::Open => flat_hand(shape, dx, dy, s, ink, separator, true),

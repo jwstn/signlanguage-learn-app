@@ -317,7 +317,19 @@ fn track_card(
     ty: &Typeface,
 ) -> El {
     let learned = app.learned_for(track);
-    let total = track.signs().len();
+    let total = track.signs().iter().filter(|s| !s.draft).count();
+    let drafts = track.signs().iter().filter(|s| s.draft).count();
+    let summary = if drafts > 0 {
+        format!(
+            "{} {} · {} {}",
+            total,
+            tr(track.lang(), "Begriffe", "signs"),
+            drafts,
+            tr(track.lang(), "Entwürfe", "drafts")
+        )
+    } else {
+        format!("{total} {}", tr(track.lang(), "Begriffe", "signs"))
+    };
     let progress = if learned == 0 {
         tr(track.lang(), "Noch nicht begonnen", "Not started yet").to_owned()
     } else if learned == total {
@@ -351,13 +363,11 @@ fn track_card(
                 .justify_between()
                 .child(Badge::new(track.code()).build(k))
                 .child(
-                    text(format!(
-                        "{} · {}",
-                        total,
-                        tr(track.lang(), "Begriffe", "signs")
-                    ))
-                    .font(ty.of(type_::SECTION))
-                    .color(t.text_secondary),
+                    text(summary)
+                        .w(CARD_W)
+                        .wrap()
+                        .font(ty.of(type_::SECTION))
+                        .color(t.text_secondary),
                 ),
         )
         .child(
@@ -412,11 +422,6 @@ fn lesson(app: &App, t: &tok::Theme, k: &Kit, accent: Color, ty: &Typeface) -> E
         .items_center()
         .gap(space::S2)
         .child(Badge::new(app.track.code()).build(k))
-        .child(
-            text(app.track.lesson())
-                .font(ty.of(type_::LABEL))
-                .color(t.text_secondary),
-        )
         .child(el().grow(1.0))
         .child(
             text(format!(
@@ -491,7 +496,7 @@ fn lesson(app: &App, t: &tok::Theme, k: &Kit, accent: Color, ty: &Typeface) -> E
                         .focusable(true)
                         .role("button")
                         .label(format!("{} {}", tr(app.lang, "Schritt", "Step"), i + 1))
-                        .on_press(move |s: &mut App| s.frame = i)
+                        .on_press(move |s: &mut App| s.select_frame(i))
                         .child(
                             canvas(art::bust(t, sign.frames[i]))
                                 .size(68.0, 74.0)
@@ -521,9 +526,21 @@ fn lesson(app: &App, t: &tok::Theme, k: &Kit, accent: Color, ty: &Typeface) -> E
             .color(t.text_secondary),
         );
 
-    let mut details = col()
-        .w_full()
-        .gap(space::S1)
+    let mut details = col().w_full().gap(space::S1);
+    if sign.draft {
+        details = details.child(
+            text(tr(
+                app.lang,
+                "Entwurf — noch nicht von gehörlosen Personen geprüft.",
+                "Draft — not yet reviewed by Deaf signers.",
+            ))
+            .w(CONTENT_W)
+            .wrap()
+            .font(ty.of(type_::SECTION))
+            .color(accent),
+        );
+    }
+    details = details
         .child(
             text(sign.form)
                 .w(CONTENT_W)
@@ -577,11 +594,21 @@ fn lesson(app: &App, t: &tok::Theme, k: &Kit, accent: Color, ty: &Typeface) -> E
         .fill(t.bg)
         .child(header)
         .child(
-            text(sign.translation)
+            row()
                 .w(CONTENT_W)
-                .wrap()
-                .font(ty.size(26.0, 600.0))
-                .color(t.text),
+                .items_center()
+                .gap(space::S2)
+                .child(
+                    text(sign.translation)
+                        .grow(1.0)
+                        .wrap()
+                        .font(ty.size(26.0, 600.0))
+                        .color(t.text),
+                )
+                .children(
+                    sign.draft
+                        .then(|| Badge::new(tr(app.lang, "Entwurf", "Draft")).build(k)),
+                ),
         )
         .child({
             let mut card = col()
@@ -815,8 +842,8 @@ fn settings(app: &App, t: &tok::Theme, k: &Kit, ty: &Typeface, layer: &mut Vec<E
                 .child(
                     text(tr(
                         app.lang,
-                        "Quellen: DW-DGS, ASLU, Gallaudet Dictionary. Illustrationen: eigene, schematische Zeichnungen.",
-                        "Sources: DW-DGS, ASLU, Gallaudet Dictionary. Illustrations: original, schematic drawings.",
+                        "Quellen: DW-DGS (Langer et al. 2024), ASLU, Gallaudet Dictionary. Illustrationen: eigene, schematische Zeichnungen.",
+                        "Sources: DW-DGS (Langer et al. 2024), ASLU, Gallaudet Dictionary. Illustrations: original, schematic drawings.",
                     ))
                     .w(CONTENT_W)
                     .wrap()
@@ -1191,7 +1218,7 @@ fn sentence(app: &App, t: &tok::Theme, k: &Kit, accent: Color, ty: &Typeface) ->
 // --- done -----------------------------------------------------------------
 
 fn done(app: &App, t: &tok::Theme, k: &Kit, accent: Color, ty: &Typeface) -> El {
-    let total = app.signs().len();
+    let total = app.study_count();
     let learned = app.learned_count();
 
     col()
@@ -1303,11 +1330,17 @@ mod tests {
     #[test]
     fn every_sign_has_frames_and_a_translation() {
         assert_eq!(Track::Asl.signs().len(), 6);
-        assert!(Track::Dgs.signs().len() >= 6);
+        assert_eq!(Track::Dgs.signs().len(), 11);
         for track in [Track::Dgs, Track::Asl] {
             for sign in track.signs() {
                 assert!(!sign.frames.is_empty(), "{} has no frames", sign.gloss);
                 assert!(!sign.translation.is_empty());
+                assert_ne!(
+                    sign.source(),
+                    "unattributed",
+                    "{} has no source",
+                    sign.gloss
+                );
             }
         }
     }

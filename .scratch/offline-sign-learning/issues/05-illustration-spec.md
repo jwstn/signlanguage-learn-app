@@ -46,3 +46,7 @@ Alt text pairs the form description with the movement. Arrows are not drawn over
 v1 — the steps and the movement line carry the motion; per-pose arrow overlays remain illustration
 work.
 
+**Superseded in part (2026-11-10):** the lesson now shows a motion trail plus a storyboard strip
+(one panel per key pose) instead of only one image at a time. The strip is a navigation index; the
+carousel rules above still apply to its selection.
+

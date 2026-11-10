@@ -6,8 +6,8 @@ machine only.
 
 - **Two tracks** — DGS with a German interface, ASL with an English one.
 - **Sign card** — a motion trail shows the whole movement in one drawing (ghosted hands along the
-  path), with a three-panel storyboard strip below. Arrow buttons, Left/Right keys, or a click on a
-  panel select the step; the ends stop rather than wrap.
+  path), with a storyboard strip below (one panel per key pose). Arrow buttons, Left/Right keys, or
+  a click on a panel select the step; the ends stop rather than wrap.
 - **Recall practice** — identify a sign's meaning from four options.
 - **Sentence order** — choose the order the sign language uses (DGS SOV, ASL SVO) with an
   explanation after each answer.
@@ -55,7 +55,8 @@ cargo run -- --snap snapshots/settings.png --scene settings
 cargo run -- --tree snapshots/tree.json                 # layout and accessibility tree
 ```
 
-Scenes: `home`, `lesson`, `lesson-hunger`, `recall`, `sentence`, `done`, `settings`, plus `home-large`,
+Scenes: `home`, `lesson`, `lesson-hunger`, `lesson-vater`, `lesson-oma`, `recall`, `sentence`,
+`done`, `settings`, plus `home-large`,
 `settings-large` and `lesson-large` at 24 pt (use `--size 560x900` with those). Snapshots land in
 `snapshots/`, which is git-ignored. Use `RUNE_DIRS_ROOT=$PWD/.scratch/run-root` to keep headless
 runs away from real progress.

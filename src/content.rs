@@ -85,6 +85,8 @@ pub struct Sign {
     pub form: &'static str,
     pub movement: &'static str,
     pub variant: Option<&'static str>,
+    /// A draft has been drawn but not reviewed by a Deaf signer.
+    pub draft: bool,
     pub frames: &'static [Pose],
 }
 
@@ -134,6 +136,7 @@ static DGS: &[Sign] = &[
         form: "Offene Hand am Kopf, Handfläche zum Gegenüber, Finger gespreizt.",
         movement: "Zweimal leicht zur Seite winken.",
         variant: None,
+        draft: false,
         frames: &[
             Pose {
                 hand: Open,
@@ -151,6 +154,7 @@ static DGS: &[Sign] = &[
         form: "Flache Hand am Kinn, Finger zusammen, Handfläche zum Körper.",
         movement: "Die Hand vom Kinn nach unten zum Körper führen.",
         variant: None,
+        draft: false,
         frames: &[
             Pose {
                 hand: Flat,
@@ -172,6 +176,7 @@ static DGS: &[Sign] = &[
         form: "Flache Hand vor der Brust, Handfläche nach oben.",
         movement: "Eine kleine Kreisbewegung vor der Brust.",
         variant: Some("Regional auch mit einer Handbewegung nach vorn."),
+        draft: false,
         frames: &[
             Pose {
                 hand: Flat,
@@ -193,6 +198,7 @@ static DGS: &[Sign] = &[
         form: "Faust vor der Brust, Daumen an der Seite.",
         movement: "Die Faust einmal nach unten bewegen, wie ein Nicken.",
         variant: None,
+        draft: false,
         frames: &[
             Pose {
                 hand: Fist,
@@ -210,6 +216,7 @@ static DGS: &[Sign] = &[
         form: "Flache Hand vor dem Körper, Finger zusammen.",
         movement: "Die Hand einmal zur Seite bewegen.",
         variant: None,
+        draft: false,
         frames: &[
             Pose {
                 hand: Flat,
@@ -227,6 +234,7 @@ static DGS: &[Sign] = &[
         form: "Flache Hand am Bauch, Finger zusammen, Handfläche zum Körper.",
         movement: "Einmal vom Bauch zur Brust und zurück.",
         variant: Some("Mancherorts eine kreisende statt einer auf- und ab-Bewegung."),
+        draft: false,
         frames: &[
             Pose {
                 hand: Flat,
@@ -248,6 +256,7 @@ static DGS: &[Sign] = &[
         form: "Flache Hand an der Kinnseite, Finger zusammen, Handfläche zum Gesicht.",
         movement: "Einmal kurz am Kinn abwärts.",
         variant: None,
+        draft: true,
         frames: &[
             Pose {
                 hand: Flat,
@@ -265,18 +274,19 @@ static DGS: &[Sign] = &[
         form: "Offene Hand an der Stirn, Handfläche zum Gesicht.",
         movement: "Von der Stirn zum Kinn führen.",
         variant: None,
+        draft: true,
         frames: &[
             Pose {
                 hand: Open,
-                at: [-20.0, -268.0],
+                at: [10.0, -220.0],
             },
             Pose {
                 hand: Open,
-                at: [-14.0, -238.0],
+                at: [16.0, -205.0],
             },
             Pose {
                 hand: Flat,
-                at: [-8.0, -215.0],
+                at: [-8.0, -190.0],
             },
         ],
     },
@@ -286,6 +296,7 @@ static DGS: &[Sign] = &[
         form: "Flache Hand am Kinn, Finger zusammen, Handfläche zum Körper.",
         movement: "Vom Kinn abwärts führen.",
         variant: None,
+        draft: true,
         frames: &[
             Pose {
                 hand: Flat,
@@ -303,18 +314,19 @@ static DGS: &[Sign] = &[
         form: "Offene Hand an der Stirn, Handfläche zum Gesicht.",
         movement: "Eine kleine Bewegung an der Stirn, einmal wiederholt.",
         variant: None,
+        draft: true,
         frames: &[
             Pose {
                 hand: Open,
-                at: [-18.0, -266.0],
+                at: [12.0, -218.0],
             },
             Pose {
                 hand: Open,
-                at: [2.0, -256.0],
+                at: [30.0, -208.0],
             },
             Pose {
                 hand: Open,
-                at: [-18.0, -266.0],
+                at: [12.0, -218.0],
             },
         ],
     },
@@ -324,6 +336,7 @@ static DGS: &[Sign] = &[
         form: "Flache Hand vor der Brust, Handfläche zum Körper.",
         movement: "Von der Brust über das Kinn zur Stirn führen.",
         variant: None,
+        draft: true,
         frames: &[
             Pose {
                 hand: Flat,
@@ -331,11 +344,11 @@ static DGS: &[Sign] = &[
             },
             Pose {
                 hand: Flat,
-                at: [-8.0, -210.0],
+                at: [-8.0, -190.0],
             },
             Pose {
                 hand: Open,
-                at: [-18.0, -266.0],
+                at: [12.0, -218.0],
             },
         ],
     },
@@ -348,6 +361,7 @@ static ASL: &[Sign] = &[
         form: "Open hand at the temple, palm facing out, fingers spread.",
         movement: "Wave the hand to the side once or twice.",
         variant: None,
+        draft: false,
         frames: &[
             Pose {
                 hand: Open,
@@ -365,6 +379,7 @@ static ASL: &[Sign] = &[
         form: "Flat hand at the chin, fingers together, palm toward you.",
         movement: "Move the hand down and away from the chin.",
         variant: None,
+        draft: false,
         frames: &[
             Pose {
                 hand: Flat,
@@ -382,6 +397,7 @@ static ASL: &[Sign] = &[
         form: "Flat hand on the chest, palm toward the body.",
         movement: "A small circle on the chest.",
         variant: None,
+        draft: false,
         frames: &[
             Pose {
                 hand: Flat,
@@ -403,6 +419,7 @@ static ASL: &[Sign] = &[
         form: "Fist in front of the chest, thumb at the side.",
         movement: "Move the fist down once, like a nod.",
         variant: None,
+        draft: false,
         frames: &[
             Pose {
                 hand: Fist,
@@ -420,6 +437,7 @@ static ASL: &[Sign] = &[
         form: "Flat hand in front of the body, fingers together.",
         movement: "Move the hand to the side once.",
         variant: None,
+        draft: false,
         frames: &[
             Pose {
                 hand: Flat,
@@ -437,6 +455,7 @@ static ASL: &[Sign] = &[
         form: "Flat hand on the chest, fingers together, palm toward the body.",
         movement: "A small circle on the chest.",
         variant: None,
+        draft: false,
         frames: &[
             Pose {
                 hand: Flat,
