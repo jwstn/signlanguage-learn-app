@@ -64,6 +64,10 @@ decisions.
 - [Configurable typography](issues/13-typography-settings.md): 17 pt default, 13–24 pt numeric
   field, installed-family picker with Inter fallback, persisted and applied live; the window grows
   taller with the type size and long text wraps.
+- [3D sign rendering and external sign-language sources](issues/14-3d-and-sources.md): Rune has no
+  3D; pre-render from an own CC0 rig if pursued, never SMPL-X/MANO or NC corpora. SignDict (per-video
+  CC), SignWriting (OFL) and Global Signbank NGT (CC BY 4.0) are the reusable data; everything else
+  is citation-only.
 
 ## Not yet specified
 
