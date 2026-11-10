@@ -1,0 +1,70 @@
+# Sign Language Learn
+
+An offline desktop app for learning German Sign Language (DGS) and American Sign Language (ASL),
+built with [Rune](https://github.com/anomalyco/rune). No account, no network, progress on this
+machine only.
+
+- **Two tracks** — DGS with a German interface, ASL with an English one.
+- **Sign carousel** — multi-image signs show one key pose at a time; navigate with the arrow
+  buttons or Left/Right on the keyboard. The ends stop rather than wrap.
+- **Recall practice** — identify a sign's meaning from four options.
+- **Sentence order** — choose the order the sign language uses (DGS SOV, ASL SVO) with an
+  explanation after each answer.
+- **Light and dark** — follows the system appearance.
+- **Keyboard and screen readers** — labels on illustrations, focusable controls, focus rings,
+  live feedback.
+
+## Run
+
+```sh
+cargo run
+```
+
+`rust-toolchain.toml` pins Rust 1.99.1. Linux needs a Vulkan driver, X11 or Wayland, and the
+development packages Rune links at build time:
+
+```sh
+# Fedora
+sudo dnf install gcc gcc-c++ libxkbcommon-devel wayland-devel
+# Debian / Ubuntu
+sudo apt-get install build-essential libxkbcommon-dev libwayland-dev
+```
+
+## Install locally
+
+```sh
+cargo build --release
+./packaging/install.sh          # ~/.local/bin, icon and .desktop entry
+```
+
+`PREFIX=/usr/local sudo -E ./packaging/install.sh` installs system-wide.
+
+## Check it headlessly
+
+```sh
+cargo test                                              # state, quiz, carousel keys
+cargo run -- --snap snapshots/home.png                  # home
+cargo run -- --snap snapshots/lesson.png --scene lesson # sign carousel
+cargo run -- --snap snapshots/recall.png --scene recall
+cargo run -- --snap snapshots/sentence.png --scene sentence
+cargo run -- --tree snapshots/tree.json                 # layout and accessibility tree
+```
+
+Scenes: `home`, `lesson`, `recall`, `sentence`, `done`. Snapshots land in `snapshots/`, which is
+git-ignored. Use `RUNE_DIRS_ROOT=$PWD/.scratch/run-root` to keep headless runs away from real
+progress.
+
+## Content status
+
+This is a starter release: **one lesson of six signs per track** with schematic line art, plus two
+sentence patterns each. The full 60-sign list and the illustration spec are tracked in
+`.scratch/offline-sign-learning/`.
+
+The illustrations are drawn to test layout and movement — they are not production sign
+illustrations. Every sign needs review by a Deaf signer and DGS/ASL teachers before release;
+`CONTEXT.md` defines gloss, translation and variant notes.
+
+## Dependencies
+
+Rune is pre-release, so both crates are pinned to a `dev` rev in `Cargo.toml`. Update by changing
+both revs and running `cargo update -p rune -p rune-kit`.

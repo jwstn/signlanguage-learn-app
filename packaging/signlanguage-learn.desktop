@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Sign Language Learn
+GenericName=Sign language trainer
+Comment=Learn DGS and ASL offline
+Exec=@BIN@
+Icon=signlanguage-learn
+Terminal=false
+Categories=Education;Languages;
+Keywords=DGS;ASL;Gebärdensprache;sign language;
+StartupNotify=true
+StartupWMClass=signlanguage-learn

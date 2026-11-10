@@ -1,0 +1,22 @@
+[package]
+name = "signlanguage-learn-app"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[[bin]]
+name = "signlanguage-learn"
+path = "src/main.rs"
+
+[dependencies]
+# Rune is pre-release. `dev` is never rewritten, so pin a rev for reproducible builds.
+# Update by changing the rev and running `cargo update -p rune -p rune-kit`.
+rune = { git = "https://github.com/anomalyco/rune", rev = "b73010b85b451ad687a7189d347dd8875fb91e24" }
+rune-kit = { git = "https://github.com/anomalyco/rune", rev = "b73010b85b451ad687a7189d347dd8875fb91e24" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = "symbols"

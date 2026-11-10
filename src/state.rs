@@ -1,0 +1,312 @@
+//! App state, the lesson/quiz flow, and progress persistence.
+
+use rune::prefs::Prefs;
+use serde::{Deserialize, Serialize};
+
+use crate::content::{Lang, Track};
+
+pub const APP_ID: &str = "de.signlanguage.learn";
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Screen {
+    Home,
+    Lesson,
+    Recall,
+    Sentence,
+    Done,
+}
+
+#[derive(Clone, Default, Serialize, Deserialize)]
+pub struct Progress {
+    /// Glosses of signs answered correctly at least once.
+    pub learned: Vec<String>,
+}
+
+/// One recall question: a sign to identify and the options offered with it.
+#[derive(Clone, Default)]
+pub struct Recall {
+    pub queue: Vec<usize>,
+    pub at: usize,
+    pub options: Vec<usize>,
+    pub choice: Option<usize>,
+}
+
+#[derive(Clone, Default)]
+pub struct Sentences {
+    pub at: usize,
+    /// `Some(true)` when the sign-order chips were chosen.
+    pub choice: Option<bool>,
+}
+
+pub struct App {
+    pub screen: Screen,
+    pub track: Track,
+    pub lang: Lang,
+    pub sign: usize,
+    pub frame: usize,
+    pub recall: Recall,
+    pub sentences: Sentences,
+    pub progress: Progress,
+    prefs: Prefs,
+}
+
+impl App {
+    pub fn load() -> App {
+        App::with_prefs(Prefs::open(APP_ID))
+    }
+
+    pub fn with_prefs(prefs: Prefs) -> App {
+        App {
+            screen: Screen::Home,
+            track: Track::Dgs,
+            lang: Lang::De,
+            sign: 0,
+            frame: 0,
+            recall: Recall::default(),
+            sentences: Sentences::default(),
+            progress: Progress::default(),
+            prefs,
+        }
+    }
+
+    pub fn signs(&self) -> &'static [crate::content::Sign] {
+        self.track.signs()
+    }
+
+    pub fn current_sign(&self) -> &'static crate::content::Sign {
+        &self.signs()[self.sign]
+    }
+
+    pub fn learned_count(&self) -> usize {
+        self.signs()
+            .iter()
+            .filter(|s| self.progress.learned.iter().any(|l| l == s.gloss))
+            .count()
+    }
+
+    /// Learned signs for a track, read from its saved progress (the home screen shows both).
+    pub fn learned_for(&self, track: Track) -> usize {
+        let progress: Progress = self
+            .prefs
+            .get(&format!("progress_{}", track.id()))
+            .unwrap_or_default();
+        track
+            .signs()
+            .iter()
+            .filter(|s| progress.learned.iter().any(|l| l == s.gloss))
+            .count()
+    }
+
+    pub fn is_learned(&self, gloss: &str) -> bool {
+        self.progress.learned.iter().any(|l| l == gloss)
+    }
+
+    // --- navigation -------------------------------------------------------
+
+    pub fn open_track(&mut self, track: Track) {
+        self.track = track;
+        self.lang = track.lang();
+        self.progress = self
+            .prefs
+            .get(&format!("progress_{}", track.id()))
+            .unwrap_or_default();
+        self.sign = 0;
+        self.frame = 0;
+        self.screen = Screen::Lesson;
+    }
+
+    pub fn home(&mut self) {
+        self.screen = Screen::Home;
+    }
+
+    pub fn step_frame(&mut self, delta: isize) {
+        let len = self.current_sign().frames.len();
+        self.frame = clamp_step(self.frame, delta, len);
+    }
+
+    pub fn step_sign(&mut self, delta: isize) {
+        let len = self.signs().len();
+        self.sign = clamp_step(self.sign, delta, len);
+        self.frame = 0;
+    }
+
+    pub fn next_sign(&mut self) {
+        if self.sign + 1 < self.signs().len() {
+            self.step_sign(1);
+        } else {
+            self.start_recall();
+        }
+    }
+
+    // --- recall -----------------------------------------------------------
+
+    pub fn start_recall(&mut self) {
+        let n = self.signs().len();
+        self.recall = Recall {
+            queue: (0..n).map(|i| (i + 2) % n).collect(),
+            at: 0,
+            options: Vec::new(),
+            choice: None,
+        };
+        self.fill_options();
+        self.screen = Screen::Recall;
+    }
+
+    fn fill_options(&mut self) {
+        let n = self.signs().len();
+        let correct = self.recall.queue[self.recall.at];
+        let mut options = vec![correct];
+        for k in 1..4.min(n) {
+            let next = (correct + k) % n;
+            if !options.contains(&next) {
+                options.push(next);
+            }
+        }
+        // Rotate so the correct answer is not always first.
+        let shift = self.recall.at % options.len();
+        options.rotate_left(shift);
+        self.recall.options = options;
+        self.recall.choice = None;
+    }
+
+    pub fn answer_recall(&mut self, option: usize) {
+        if self.recall.choice.is_some() {
+            return;
+        }
+        self.recall.choice = Some(option);
+        if option == self.recall.queue[self.recall.at] {
+            self.mark_learned(self.recall.queue[self.recall.at]);
+        }
+    }
+
+    pub fn recall_next(&mut self) {
+        if self.recall.at + 1 < self.recall.queue.len() {
+            self.recall.at += 1;
+            self.fill_options();
+        } else {
+            self.start_sentences();
+        }
+    }
+
+    // --- sentences --------------------------------------------------------
+
+    pub fn start_sentences(&mut self) {
+        self.sentences = Sentences::default();
+        self.screen = Screen::Sentence;
+    }
+
+    pub fn answer_sentence(&mut self, correct: bool) {
+        if self.sentences.choice.is_none() {
+            self.sentences.choice = Some(correct);
+        }
+    }
+
+    pub fn sentence_next(&mut self) {
+        if self.sentences.at + 1 < self.track.sentences().len() {
+            self.sentences.at += 1;
+            self.sentences.choice = None;
+        } else {
+            self.screen = Screen::Done;
+        }
+    }
+
+    // --- progress ---------------------------------------------------------
+
+    fn mark_learned(&mut self, sign: usize) {
+        let gloss = self.signs()[sign].gloss;
+        if self.is_learned(gloss) {
+            return;
+        }
+        self.progress.learned.push(gloss.to_owned());
+        let key = format!("progress_{}", self.track.id());
+        let _ = self.prefs.set(&key, &self.progress);
+    }
+
+    #[cfg(test)]
+    pub fn progress(&self) -> &Progress {
+        &self.progress
+    }
+}
+
+/// Moves `step` by `delta`, stopping at both ends of `len`.
+pub fn clamp_step(step: usize, delta: isize, len: usize) -> usize {
+    if len == 0 {
+        return 0;
+    }
+    let last = len - 1;
+    let next = step as isize + delta;
+    next.clamp(0, last as isize) as usize
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use rune::prefs::Prefs;
+
+    #[test]
+    fn carousel_stops_at_both_ends() {
+        assert_eq!(clamp_step(0, -1, 3), 0);
+        assert_eq!(clamp_step(2, 1, 3), 2);
+        assert_eq!(clamp_step(0, 1, 3), 1);
+        assert_eq!(clamp_step(1, -1, 3), 0);
+        assert_eq!(clamp_step(0, 1, 0), 0);
+    }
+
+    #[test]
+    fn recall_options_hold_the_answer_once() {
+        let mut app = App::with_prefs(Prefs::memory());
+        app.open_track(Track::Dgs);
+        app.start_recall();
+        for at in 0..app.recall.queue.len() {
+            app.recall.at = at;
+            app.fill_options();
+            let correct = app.recall.queue[at];
+            assert!(app.recall.options.contains(&correct));
+            let mut seen = app.recall.options.clone();
+            seen.sort_unstable();
+            seen.dedup();
+            assert_eq!(seen.len(), app.recall.options.len());
+        }
+    }
+
+    #[test]
+    fn a_correct_answer_learns_the_sign_and_saves_it() {
+        let prefs = Prefs::memory();
+        let mut app = App::with_prefs(prefs);
+        app.open_track(Track::Dgs);
+        app.start_recall();
+        let correct = app.recall.queue[0];
+        app.answer_recall(correct);
+        assert_eq!(app.progress().learned.len(), 1);
+        assert!(app.is_learned(app.signs()[correct].gloss));
+    }
+
+    #[test]
+    fn a_wrong_answer_does_not_learn() {
+        let mut app = App::with_prefs(Prefs::memory());
+        app.open_track(Track::Dgs);
+        app.start_recall();
+        let correct = app.recall.queue[0];
+        let wrong = *app.recall.options.iter().find(|o| **o != correct).unwrap();
+        app.answer_recall(wrong);
+        assert!(app.progress().learned.is_empty());
+    }
+
+    #[test]
+    fn the_lesson_walks_frames_then_signs_then_the_quiz() {
+        let mut app = App::with_prefs(Prefs::memory());
+        app.open_track(Track::Asl);
+        assert_eq!(app.screen, Screen::Lesson);
+        app.step_frame(1);
+        assert_eq!(app.frame, 1);
+        app.step_frame(-1);
+        assert_eq!(app.frame, 0);
+        let signs = app.signs().len();
+        for _ in 0..signs - 1 {
+            app.next_sign();
+        }
+        assert_eq!(app.sign, signs - 1);
+        app.next_sign();
+        assert_eq!(app.screen, Screen::Recall);
+    }
+}
