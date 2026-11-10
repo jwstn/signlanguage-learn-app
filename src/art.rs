@@ -25,9 +25,42 @@ pub struct Pose {
 }
 
 pub fn bust(t: &tok::Theme, pose: Pose) -> Shape {
-    let body = t.text_secondary;
-    let hand = t.text;
+    add_hand(torso(t), t, pose, 1.0)
+}
 
+/// One body with every hand position along the path, the active pose at full strength.
+pub fn trail(t: &tok::Theme, frames: &[Pose], active: usize) -> Shape {
+    let mut shape = torso(t);
+    let returns = frames.len() > 2 && frames[0].at == frames[frames.len() - 1].at;
+    let mut path: Vec<Pose> = Vec::new();
+    for (i, pose) in frames.iter().enumerate() {
+        if i > 0 && !returns {
+            let from = frames[i - 1];
+            let f = 0.5;
+            path.push(Pose {
+                hand: pose.hand,
+                at: [
+                    from.at[0] + (pose.at[0] - from.at[0]) * f,
+                    from.at[1] + (pose.at[1] - from.at[1]) * f,
+                ],
+            });
+        }
+        path.push(*pose);
+    }
+
+    for (i, pose) in path.iter().enumerate() {
+        if i != active {
+            shape = add_hand(shape, t, *pose, 0.24);
+        }
+    }
+    if let Some(pose) = frames.get(active) {
+        shape = add_hand(shape, t, *pose, 1.0);
+    }
+    shape.view_box(VIEW_W, VIEW_H)
+}
+
+fn torso(t: &tok::Theme) -> Shape {
+    let body = t.text_secondary;
     let head = ellipse([150.0, 74.0], 36.0, 42.0, 64);
     let torso = Path::new()
         .move_to([14.0, 312.0])
@@ -42,7 +75,7 @@ pub fn bust(t: &tok::Theme, pose: Pose) -> Shape {
         .move_to([112.0, 150.0])
         .quad_to([150.0, 178.0], [188.0, 150.0]);
 
-    let mut shape = Shape::new()
+    Shape::new()
         .stroke_with(head, true, 2.5, LineCap::Round, body)
         .stroke_path(&torso, 2.5, LineCap::Round, body)
         .stroke_path(&collar, 1.5, LineCap::Round, t.separator)
@@ -50,15 +83,18 @@ pub fn bust(t: &tok::Theme, pose: Pose) -> Shape {
         .stroke([[164.0, 114.0], [166.0, 134.0]], 2.5, body)
         .line([136.0, 70.0], [143.0, 70.0], 2.0, LineCap::Round, body)
         .line([157.0, 70.0], [164.0, 70.0], 2.0, LineCap::Round, body)
-        .line([141.0, 94.0], [159.0, 94.0], 2.0, LineCap::Round, body);
+        .line([141.0, 94.0], [159.0, 94.0], 2.0, LineCap::Round, body)
+}
 
+fn add_hand(mut shape: Shape, t: &tok::Theme, pose: Pose, alpha: f32) -> Shape {
+    let ink = t.text.alpha(alpha);
+    let separator = t.text_secondary.alpha(alpha * 0.5);
     let [dx, dy] = pose.at;
     shape = match pose.hand {
-        HandShape::Flat => flat_hand(shape, dx, dy, hand, body, false),
-        HandShape::Open => flat_hand(shape, dx, dy, hand, body, true),
-        HandShape::Fist => fist(shape, dx, dy, hand),
+        HandShape::Flat => flat_hand(shape, dx, dy, ink, separator, false),
+        HandShape::Open => flat_hand(shape, dx, dy, ink, separator, true),
+        HandShape::Fist => fist(shape, dx, dy, ink),
     };
-
     shape.view_box(VIEW_W, VIEW_H)
 }
 

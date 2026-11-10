@@ -117,6 +117,11 @@ fn main() {
                 s.progress.learned.clear();
                 s.open_track(Track::Dgs);
             }),
+            ("lesson-hunger", |s: &mut App| {
+                s.progress.learned.clear();
+                s.open_track(Track::Dgs);
+                s.sign = 5;
+            }),
             ("recall", |s: &mut App| {
                 s.progress.learned.clear();
                 s.open_track(Track::Dgs);
@@ -414,9 +419,14 @@ fn lesson(app: &App, t: &tok::Theme, k: &Kit, accent: Color, ty: &Typeface) -> E
             .color(t.text_secondary),
         );
 
-    let picture = canvas(art::bust(t, sign.frames[app.frame]))
+    let picture = if frames > 1 {
+        canvas(art::trail(t, sign.frames, app.frame))
+    } else {
+        canvas(art::bust(t, sign.frames[0]))
+    };
+    let picture = picture
         .key("frame")
-        .size(220.0, 235.0)
+        .size(200.0, 214.0)
         .role("img")
         .label(sign.translation)
         .description(format!("{} {}", sign.form, sign.movement));
@@ -445,19 +455,49 @@ fn lesson(app: &App, t: &tok::Theme, k: &Kit, accent: Color, ty: &Typeface) -> E
         carousel = carousel.child(picture);
     }
 
-    let dots = row().items_center().gap(6.0).children((0..frames).map(|i| {
-        let active = i == app.frame;
-        el().size(7.0, 7.0)
-            .radius(3.5)
-            .fill(if active { accent } else { t.control_off })
-    }));
+    // Storyboard strip: one panel per key pose, the current one highlighted.
+    let strip = row()
+        .w_full()
+        .items_start()
+        .justify_center()
+        .gap(space::S2)
+        .children((0..frames).map(|i| {
+            let active = i == app.frame;
+            col()
+                .items_center()
+                .gap(2.0)
+                .child(
+                    el().size(64.0, 68.0)
+                        .key(format!("frame-{i}"))
+                        .padding(2.0)
+                        .radius(radius::MD)
+                        .fill(t.card)
+                        .border(
+                            if active { 2.0 } else { 1.0 },
+                            if active { accent } else { t.card_border },
+                        )
+                        .focusable(true)
+                        .role("button")
+                        .label(format!("{} {}", tr(app.lang, "Schritt", "Step"), i + 1))
+                        .on_press(move |s: &mut App| s.frame = i)
+                        .child(
+                            canvas(art::bust(t, sign.frames[i]))
+                                .size(60.0, 64.0)
+                                .a11y_hidden(),
+                        ),
+                )
+                .child(
+                    text((i + 1).to_string())
+                        .font(ty.of(type_::SECTION))
+                        .color(if active { accent } else { t.text_secondary }),
+                )
+        }));
 
     let step_line = row()
         .w_full()
         .items_center()
         .justify_center()
         .gap(space::S2)
-        .child(dots)
         .child(
             text(format!(
                 "{} {} / {}",
@@ -557,7 +597,7 @@ fn lesson(app: &App, t: &tok::Theme, k: &Kit, accent: Color, ty: &Typeface) -> E
                     app.frame + 1,
                     frames
                 ));
-                card = card.child(step_line);
+                card = card.child(strip).child(step_line);
             }
             card
         })
@@ -1313,6 +1353,26 @@ mod tests {
         }
         assert_eq!(rt.state.screen, Screen::Lesson);
         assert_eq!(rt.state.track, Track::Asl);
+    }
+
+    #[test]
+    fn clicking_a_storyboard_panel_selects_that_step() {
+        let env = Env {
+            system_dark: true,
+            scale: 2.0,
+        };
+        let mut app = App::with_prefs(Prefs::memory());
+        app.open_track(Track::Dgs);
+        app.sign = 5;
+        let mut rt = Runtime::new(app, view, (560.0, 760.0), env);
+        rt.frame(0.0);
+        let (x, y) = rt.find("frame-2").unwrap();
+        rt.pointer_down(x, y);
+        rt.pointer_up(x, y);
+        for _ in 0..4 {
+            rt.frame(1.0 / 60.0);
+        }
+        assert_eq!(rt.state.frame, 2);
     }
 
     #[test]

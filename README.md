@@ -5,8 +5,9 @@ built with [Rune](https://github.com/anomalyco/rune). No account, no network, pr
 machine only.
 
 - **Two tracks** — DGS with a German interface, ASL with an English one.
-- **Sign carousel** — multi-image signs show one key pose at a time; navigate with the arrow
-  buttons or Left/Right on the keyboard. The ends stop rather than wrap.
+- **Sign card** — a motion trail shows the whole movement in one drawing (ghosted hands along the
+  path), with a three-panel storyboard strip below. Arrow buttons, Left/Right keys, or a click on a
+  panel select the step; the ends stop rather than wrap.
 - **Recall practice** — identify a sign's meaning from four options.
 - **Sentence order** — choose the order the sign language uses (DGS SOV, ASL SVO) with an
   explanation after each answer.
