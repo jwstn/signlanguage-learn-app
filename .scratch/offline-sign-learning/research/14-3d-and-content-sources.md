@@ -15,7 +15,7 @@ Licence statements below are paraphrased from the rights holder's own page. Anyt
 1. **Rune cannot draw 3D, and offers no supported way to add it.** The pinned revision has no camera,
    projection or depth API; `Shape` is a list of 2D points (`crates/rune/src/shape.rs:62-121`). It renders
    through `wgpu` ~30 internally (`crates/rune/Cargo.toml:70`) but never hands an app the live device.
-2. **Pre-rendered 3D is the only low-risk 3D route, and the assets are the easy part.** A CC0 body with a
+2. **Pre-rendered 3D is the only low-risk 3D route.** A CC0 body with a
    hand exists (Blender), and MakeHuman's meshes *and exports* are CC0. What is missing is a rig whose
    hands can hold a sign-language handshape — that, not rendering, is the cost.
 3. **The best 3D motion data is licensed in a way that forbids this app.** SignAvatars, SMPL-X, MANO and
@@ -140,8 +140,8 @@ honest pipeline is: **own footage → Apache-2.0 estimator → your keyframes**.
 
 ## 3. Licence table
 
-Legend for the last two columns: **Y** = may be embedded/sold; **cite** = informative use only, never
-shipped; **No** = terms exclude this use.
+Legend for the **Bundle?** column: **Y** = may be embedded/sold; **cite** = informative use only,
+never shipped; **No** = terms exclude this use.
 
 | Language | Source | What it offers | Licence (rights holder) | Bundle? | Attribution required |
 |---|---|---|---|---|---|
